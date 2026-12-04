@@ -1,0 +1,9 @@
+{
+  "name": "moba-online",
+  "version": "0.1.0",
+  "description": "Servidor autoritativo do MOBA 3v3 (lobby, seleção de campeões e partida)",
+  "main": "server/index.js",
+  "scripts": { "start": "node server/index.js", "test": "FAST=1 node test/e2e.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

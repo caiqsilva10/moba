@@ -1,0 +1,9 @@
+# Fly.io: troque o nome do app e rode "fly launch --no-deploy" e depois "fly deploy"
+app = "moba-online"
+primary_region = "gru"          # São Paulo
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"    # as salas ficam na memória: não deixe a máquina dormir
+  min_machines_running = 1
