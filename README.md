@@ -21,6 +21,11 @@ Qualquer hospedagem que rode Node com WebSocket serve. O servidor usa a variáve
   planos gratuitos que "dormem" (a sala some quando o servidor reinicia).
 
 Os amigos só precisam abrir o endereço, clicar em **Multiplayer**, digitar o nome e o código da sala.
+Por padrão eles entram no **mesmo time** do host (jogam juntos contra os bots); quem quiser jogar contra eles troca
+de time no lobby.
+
+**Render:** no plano gratuito o serviço "dorme" depois de uns minutos sem acesso e a primeira visita demora para
+acordar. Quando ele reinicia, as salas somem. O servidor envia um *ping* a cada 25 s para a conexão não ser derrubada.
 
 ## Como funciona
 ```
@@ -33,6 +38,9 @@ Os amigos só precisam abrir o endereço, clicar em **Multiplayer**, digitar o n
 - `client/index.html`: o jogo. No modo online ele não simula nada: mostra o que o servidor manda, interpolando
   as posições com ~110 ms de atraso para o movimento ficar suave, e envia os cliques.
 - Quem joga de vermelho vê o mapa girado 180°, para a própria base ficar sempre à esquerda.
+- Dentro da partida online aparece um painel no canto superior esquerdo com a sala, os jogadores e a latência.
+- A névoa de guerra fica **desligada no modo online** até a etapa 4, quando o servidor passa a enviar só o que cada
+  jogador enxerga.
 
 ### Mensagens (JSON)
 | cliente → servidor | efeito |

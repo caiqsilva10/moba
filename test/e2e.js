@@ -25,9 +25,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.strictEqual(room.code.length, 4); assert.strictEqual(room.you.team, 'blue');
   B.send({ t: 'join', code: 'ZZZZ' }); assert.strictEqual((await B.wait(m => m.t === 'err')).msg, 'Sala não encontrada.');
   B.send({ t: 'join', code: room.code });
-  const rb = await B.wait(m => m.t === 'room' && m.you.team);
+  const jb = await B.wait(m => m.t === 'room' && m.you.team); assert.strictEqual(jb.you.team, 'blue', 'amigos entram no mesmo time');
+  B.send({ t: 'team', team: 'red' });
+  const rb = await B.wait(m => m.t === 'room' && m.you.team === 'red');
   assert.strictEqual(rb.you.team, 'red'); assert.strictEqual(rb.slots.red[0].name, 'Brunoscript'); // nome sanitizado
-  console.log('ok lobby: sala', room.code, '| Alice azul, Bruno vermelho (nome limpo:', rb.slots.red[0].name + ')');
+  console.log('ok lobby: sala', room.code, '| Bruno entrou no azul e trocou para o vermelho (nome limpo:', rb.slots.red[0].name + ')');
 
   B.send({ t: 'start' }); await sleep(100); assert(!A.log.find(m => m.t === 'draft'), 'só o host pode iniciar');
   A.send({ t: 'start' });

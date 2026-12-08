@@ -27,6 +27,7 @@ const server = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
 
+setInterval(() => wss.clients.forEach(ws => { if (ws.readyState === 1) ws.ping(); }), 25000).unref(); // mantém a conexão viva atrás de proxies (Render, Fly...)
 const rooms = new Map(); let nextId = 1;
 const send = (p, m) => { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(m)); };
 const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) || 'Jogador';
@@ -122,7 +123,7 @@ const handlers = {
     if (p.room) return; const r = rooms.get(String(m.code || '').toUpperCase());
     if (!r) return send(p, { t: 'err', msg: 'Sala não encontrada.' });
     if (r.phase !== 'lobby') return send(p, { t: 'err', msg: 'A partida já começou.' });
-    const team = humans(r).filter(q => q.team === 'blue').length <= humans(r).filter(q => q.team === 'red').length ? 'blue' : 'red';
+    const team = humans(r).filter(q => q.team === 'blue').length < 3 ? 'blue' : 'red';   // amigos entram no mesmo time (dá para trocar no lobby)
     if (!place(r, p, team) && !place(r, p, team === 'blue' ? 'red' : 'blue')) return send(p, { t: 'err', msg: 'Sala cheia.' });
     r.players.set(p.id, p); p.room = r; pushRoom(r);
   },
@@ -139,6 +140,7 @@ const handlers = {
     if (avail(r.draft, p.team, m.id)) pick(r, m.id); else send(p, { t: 'err', msg: 'Campeão indisponível.' });
   },
   move(p, m) { const r = p.room; if (r && r.phase === 'match' && r.sim) r.sim.input(slotId(p.team, p.idx), { t: 'move', x: +m.x, z: +m.z }); },
+  ping(p, m) { send(p, { t: 'pong', ts: m.ts }); },
   leave(p) { leave(p); }
 };
 wss.on('connection', ws => {

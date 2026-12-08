@@ -130,6 +130,7 @@ body:not(.ingame) .hud,body:not(.ingame) #mm,body:not(.ingame) #camst,body:not(.
 #lb-start{width:100%;padding:13px;margin-top:6px;background:linear-gradient(#f0d58a,#a8791f);color:#2a1a05;font-weight:700;letter-spacing:2px}
 .lbc{font-size:18px;margin-bottom:10px}.lbc b{font-size:28px;letter-spacing:6px;color:#ffd34a}.lbt{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lbt h4{margin:0 0 6px}.lbs{padding:9px 12px;background:#101a30;margin-bottom:6px;border-radius:3px}.lbs i{color:#6f7e99}
 #lb-msg{min-height:20px;margin-top:10px;color:#ffb347;font-size:14px}.lbb{margin-top:8px;background:transparent!important;border-color:#2c3d5e!important}
+#netinfo{position:fixed;left:12px;top:44px;z-index:6;display:none;font-size:12px;padding:3px 10px;pointer-events:none}body:not(.ingame) #netinfo{display:none!important}.lbh{font-size:13px;color:#9fb0c8;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -170,6 +171,7 @@ body:not(.ingame) .hud,body:not(.ingame) #mm,body:not(.ingame) #camst,body:not(.
  </div>
  <div id="lb-room" style="display:none">
   <div class="lbc">Sala <b id="lb-c"></b> <small>(passe o código para os amigos)</small></div>
+  <div class="lbh">Fiquem no mesmo time para jogar juntos contra os bots, ou em times diferentes para jogar um contra o outro.</div>
   <div class="lbt"><div id="lb-blue"></div><div id="lb-red"></div></div>
   <div class="lbr"><button onclick="netTeam('blue')">Ir para o azul</button><button onclick="netTeam('red')">Ir para o vermelho</button></div>
   <button id="lb-start" onclick="netStart()">INICIAR PARTIDA</button>
@@ -190,6 +192,7 @@ body:not(.ingame) .hud,body:not(.ingame) #mm,body:not(.ingame) #camst,body:not(.
  <span class="dback dsnd" onclick="toggleMute()">Som: ligado</span><span class="dback" onclick="dCancel()" title="Voltar ao menu">← Menu</span>
 </div>
 <div id="trn"><button onclick="trainReset()">↺ Resetar recargas</button><button onclick="location.reload()">⌂ Menu inicial</button></div>
+<div id="netinfo" class="box"></div>
 <div id="toast"></div>
 <div class="hud" id="top">
   <div class="box" id="clk">0:00</div>
@@ -549,6 +552,7 @@ function netMsg(m){
   else if(m.t==='room'){NET.room=m;NET.my=m.you.team;NET.slot=m.you.idx;NET.slotId=m.you.team[0]+m.you.idx;lbMsg('');lbRender()}
   else if(m.t==='draft'){NET.draft=m;m.dl=performance.now()+m.left;if(NET.sel&&m.sel===null&&!m.mine)NET.sel=null;if(m.mine&&m.sel)NET.sel=m.sel;dEl('lobby').style.display='none';netDraftRender()}
   else if(m.t==='match')netStartMatch(m);
+  else if(m.t==='pong')NET.rtt=performance.now()-m.ts;
   else if(m.t==='snap'){const p={};for(const r of m.u)p[r[0]]=[r[1],r[2]];NET.snaps.push({rt:performance.now(),p});if(NET.snaps.length>40)NET.snaps.shift()}
 }
 function lbRender(){
@@ -583,9 +587,15 @@ function netStartMatch(m){
   for(const s of m.slots){setClass(NET.map[s.id],s.cls)}
   dEl('draft').style.display='none';dEl('lobby').style.display='none';start(self.cls);
 }
+let _ni=0;
+function netInfo(){ // painel de diagnóstico da partida online
+  const now=performance.now();if(now-_ni<500)return;_ni=now;const e=dEl('netinfo'),hs=NET.slots.filter(s=>s.human);
+  e.style.display='block';e.innerHTML='Online · sala <b>'+(NET.room?NET.room.code:'?')+'</b> · '+hs.length+' jogador(es): '+hs.map(s=>esc(s.name)+(s.team===NET.my?'':' (inimigo)')).join(', ')+' · '+(NET.rtt?Math.round(NET.rtt)+' ms':'medindo...');
+}
+setInterval(()=>{if(NET.on)netSend({t:'ping',ts:performance.now()})},2000);
 function netMove(x,z){const [sx,sz]=nt(x,z);netSend({t:'move',x:sx,z:sz})}
 function netStep(dt){ // posições vêm do servidor; mostramos 110 ms atrás, interpolando entre dois snapshots
-  const S=NET.snaps;if(!S.length)return;const rt=performance.now()-110;
+  netInfo();const S=NET.snaps;if(!S.length)return;const rt=performance.now()-110;
   while(S.length>2&&S[1].rt<=rt)S.shift();
   const a=S[0],b=S[1]||S[0],k=a===b?1:Math.max(0,Math.min(1,(rt-a.rt)/(b.rt-a.rt)));
   for(const s of NET.slots){const u=NET.map[s.id],pa=a.p[s.id],pb=b.p[s.id];if(!u||!pa||!pb)continue;
@@ -1007,7 +1017,7 @@ function pickEnemy(){
   }
   return best;
 }
-function start(c){setClass(me,c);units.forEach(syncModel);document.body.classList.add('ingame');menu.style.display='none';bgmStop();FOGON=!TRAIN;fogMesh.setEnabled(FOGON);{const li=document.getElementById('lvimg');if(THUMB[c])li.src=THUMB[c];else li.style.display='none'}
+function start(c){setClass(me,c);units.forEach(syncModel);document.body.classList.add('ingame');menu.style.display='none';bgmStop();FOGON=!TRAIN&&!NET.match;fogMesh.setEnabled(FOGON); // online: sem névoa até o servidor passar a filtrar a visão{const li=document.getElementById('lvimg');if(THUMB[c])li.src=THUMB[c];else li.style.display='none'}
   if(TRAIN){document.body.classList.add('train');for(let i=0;i<3;i++){me.lvl++;applyLevel(me)}setMdl('Modo treino: inimigos parados, sem minions e sem tiros das torres')}document.getElementById('pick').style.display='none';started=true;buildRoster();setIcons(c);document.querySelector('#kb .ic').innerHTML=SV('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>')}
 const me=units.find(u=>u.player);
 me.m.getChildMeshes().forEach(c=>{if(c.name==='b')c.material=mat('#9fd0ff')});
