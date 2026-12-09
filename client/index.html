@@ -131,6 +131,7 @@ body:not(.ingame) .hud,body:not(.ingame) #mm,body:not(.ingame) #camst,body:not(.
 .lbc{font-size:18px;margin-bottom:10px}.lbc b{font-size:28px;letter-spacing:6px;color:#ffd34a}.lbt{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lbt h4{margin:0 0 6px}.lbs{padding:9px 12px;background:#101a30;margin-bottom:6px;border-radius:3px}.lbs i{color:#6f7e99}
 #lb-msg{min-height:20px;margin-top:10px;color:#ffb347;font-size:14px}.lbb{margin-top:8px;background:transparent!important;border-color:#2c3d5e!important}
 #netinfo{position:fixed;left:12px;top:44px;z-index:6;display:none;font-size:12px;padding:3px 10px;pointer-events:none}body:not(.ingame) #netinfo{display:none!important}.lbh{font-size:13px;color:#9fb0c8;margin:0 0 10px}
+.pn{position:absolute;top:50px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:#c8d2e2;text-shadow:0 0 3px #000}#netinfo{max-width:620px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -547,7 +548,7 @@ function netLeave(){
   dEl('lobby').style.display='none';dEl('draft').style.display='none';dEl('lb-conn').style.display='block';dEl('lb-room').style.display='none';
 }
 function netMsg(m){
-  if(m.t==='welcome'){NET.id=m.id;if(NET.after){const f=NET.after;NET.after=null;f()}}
+  if(m.t==='welcome'){NET.id=m.id;NET.v=m.v;if(NET.after){const f=NET.after;NET.after=null;f()}}
   else if(m.t==='err')lbMsg(m.msg)||toast(m.msg);
   else if(m.t==='room'){NET.room=m;NET.my=m.you.team;NET.slot=m.you.idx;NET.slotId=m.you.team[0]+m.you.idx;lbMsg('');lbRender()}
   else if(m.t==='draft'){NET.draft=m;m.dl=performance.now()+m.left;if(NET.sel&&m.sel===null&&!m.mine)NET.sel=null;if(m.mine&&m.sel)NET.sel=m.sel;dEl('lobby').style.display='none';netDraftRender()}
@@ -584,13 +585,14 @@ function netStartMatch(m){
   const mine=m.slots.filter(s=>s.team===my).sort((a,b)=>a.idx-b.idx),foes=m.slots.filter(s=>s.team!==my).sort((a,b)=>a.idx-b.idx);
   const self=mine.find(s=>s.id===m.you),others=mine.filter(s=>s!==self);
   NET.map={};NET.map[self.id]=bl[1];NET.map[others[0].id]=bl[0];NET.map[others[1].id]=bl[2];foes.forEach((s,i)=>{NET.map[s.id]=rd[i]});
-  for(const s of m.slots){setClass(NET.map[s.id],s.cls)}
+  for(const s of m.slots){const u=NET.map[s.id];u.nname=s.name;u.nidx=s.idx;setClass(u,s.cls)}
   dEl('draft').style.display='none';dEl('lobby').style.display='none';start(self.cls);
 }
 let _ni=0;
 function netInfo(){ // painel de diagnóstico da partida online
   const now=performance.now();if(now-_ni<500)return;_ni=now;const e=dEl('netinfo'),hs=NET.slots.filter(s=>s.human);
-  e.style.display='block';e.innerHTML='Online · sala <b>'+(NET.room?NET.room.code:'?')+'</b> · '+hs.length+' jogador(es): '+hs.map(s=>esc(s.name)+(s.team===NET.my?'':' (inimigo)')).join(', ')+' · '+(NET.rtt?Math.round(NET.rtt)+' ms':'medindo...');
+  e.style.display='block';const nm=c=>(CH.find(x=>x.id===c)||{}).name||c,tm=t=>NET.slots.filter(s=>s.team===t).sort((a,b)=>a.idx-b.idx).map(s=>nm(s.cls)+' ('+esc(s.name)+')').join(', ');
+  e.innerHTML='Online v'+(NET.v||'?')+' · sala <b>'+(NET.room?NET.room.code:'?')+'</b> · '+hs.length+' humano(s) · '+(NET.rtt?Math.round(NET.rtt)+' ms':'medindo...')+'<br>Seu time: '+tm(NET.my)+'<br>Inimigos: '+tm(NET.my==='blue'?'red':'blue');
 }
 setInterval(()=>{if(NET.on)netSend({t:'ping',ts:performance.now()})},2000);
 function netMove(x,z){const [sx,sz]=nt(x,z);netSend({t:'move',x:sx,z:sz})}
@@ -972,9 +974,9 @@ function buildRoster(){
   const r=document.getElementById('rost');r.innerHTML='';chips.length=0;
   for(const t of ['blue','red']){
     const g=document.createElement('div');g.className='grp';g.style.color=t==='blue'?'var(--blue)':'var(--red)';
-    for(const u of units.filter(x=>x.team===t)){
+    for(const u of units.filter(x=>x.team===t).sort((a,b)=>(a.nidx||0)-(b.nidx||0))){
       const c=document.createElement('div');c.className='pt'+(u.player?' me':'');
-      c.innerHTML=(THUMB[u.cls]?'<img src="'+THUMB[u.cls]+'">':SV(ICON[u.cls].p))+'<b class="lvb">1</b><span class="tm"></span>';g.appendChild(c);
+      c.innerHTML=(THUMB[u.cls]?'<img src="'+THUMB[u.cls]+'">':SV(ICON[u.cls].p))+'<b class="lvb">1</b><span class="tm"></span>'+(u.nname?'<span class="pn">'+esc(u.nname)+'</span>':'');g.appendChild(c);
       chips.push({u,c,lv:c.querySelector('.lvb'),tm:c.querySelector('.tm')});
     }
     r.appendChild(g);

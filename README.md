@@ -38,7 +38,9 @@ acordar. Quando ele reinicia, as salas somem. O servidor envia um *ping* a cada 
 - `client/index.html`: o jogo. No modo online ele não simula nada: mostra o que o servidor manda, interpolando
   as posições com ~110 ms de atraso para o movimento ficar suave, e envia os cliques.
 - Quem joga de vermelho vê o mapa girado 180°, para a própria base ficar sempre à esquerda.
-- Dentro da partida online aparece um painel no canto superior esquerdo com a sala, os jogadores e a latência.
+- Dentro da partida online aparece um painel no canto superior esquerdo com a **versão do servidor**, a sala, os humanos,
+  a latência e a **composição dos dois times** (campeão e jogador). Os dois jogadores devem ver exatamente o mesmo texto
+  (o time do outro lado aparece como "Inimigos"). Os retratos do topo vêm com o nome de cada jogador, na mesma ordem.
 - A névoa de guerra fica **desligada no modo online** até a etapa 4, quando o servidor passa a enviar só o que cada
   jogador enxerga.
 

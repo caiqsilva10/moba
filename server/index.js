@@ -11,6 +11,7 @@ const BOT_DELAY = FAST ? [30, 80] : [1500, 5000];         // ms que os bots demo
 const PICK_TIME = FAST ? 3000 : 30000;                    // 30 s por escolha
 const HEROES = ['ranged', 'melee', 'mage'];               // Julião, Gigio, Cauê
 const DORDER = [['blue', 0], ['red', 0], ['blue', 1], ['blue', 2], ['red', 1], ['red', 2]]; // 1-1-2-2
+const VERSION = '0.3';
 const TICK = 50;                                          // 20 atualizações por segundo
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
@@ -112,7 +113,7 @@ function leave(p) {
 
 // ---------- mensagens ----------
 const handlers = {
-  hello(p, m) { p.name = cleanName(m.name); send(p, { t: 'welcome', id: p.id }); },
+  hello(p, m) { p.name = cleanName(m.name); send(p, { t: 'welcome', id: p.id, v: VERSION }); },
   create(p) {
     if (p.room) return; if (rooms.size >= 200) return send(p, { t: 'err', msg: 'Servidor cheio.' });
     const r = { code: newCode(), host: p.id, players: new Map(), phase: 'lobby' };
